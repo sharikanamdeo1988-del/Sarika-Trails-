@@ -96,7 +96,6 @@ jobs:
             --no-daemon
             --no-configuration-cache
             --console=plain
-            --stacktrace
             "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
             "-Dorg.gradle.workers.max=2"
           )
@@ -134,13 +133,22 @@ jobs:
           set -e
 
           if [ "$GRADLE_EXIT" -ne 0 ]; then
+            echo ""
+            echo "===== EXACT GRADLE ERROR ====="
+            ERROR_SUMMARY=$(grep -E -A 2 "FAILED$|FAILURE:|What went wrong:|Execution failed|e: file:|Unresolved reference|Could not resolve|Could not find|Exception:|Caused by:" /tmp/gradle-build.log | head -n 30 || true)
+            if [ -z "$ERROR_SUMMARY" ]; then
+              ERROR_SUMMARY=$(tail -n 25 /tmp/gradle-build.log)
+            fi
+            echo "$ERROR_SUMMARY"
+            echo "=============================="
             {
               echo "### Gradle build failed (\`$GRADLE_TASK\`, exit code $GRADLE_EXIT)"
               echo '```'
-              tail -n 80 /tmp/gradle-build.log
+              echo "$ERROR_SUMMARY"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "Gradle build failed with exit code $GRADLE_EXIT" >&2
+            FIRST_ERR=$(echo "$ERROR_SUMMARY" | grep -m 1 -E "What went wrong|Execution failed|e: file:|Unresolved reference|Could not|FAILED|Exception" || echo "Gradle failed with exit code $GRADLE_EXIT")
+            echo "::error title=Gradle Build Failed::$FIRST_ERR"
             exit "$GRADLE_EXIT"
           fi
 
