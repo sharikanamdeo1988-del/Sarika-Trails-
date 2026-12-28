@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">Drape AR</string>
+    <string name="nav_discover">Atelier</string>
+    <string name="nav_mirror">AR Mirror</string>
+    <string name="nav_studio">Try-On</string>
+    <string name="nav_wardrobe">Wardrobe</string>
+
+    <string name="hero_eyebrow">AUGMENTED FITTING ROOM</string>
+    <string name="hero_title">See every drape before you wear it</string>
+    <string name="hero_subtitle">Overlay garments live in camera AR or combine your photo with any outfit picture for a true-to-life fit preview.</string>
+    <string name="action_open_mirror">Live AR Mirror</string>
+    <string name="action_photo_tryon">Photo Try-On</string>
+
+    <string name="section_curated_pieces">Curated Atelier Pieces</string>
+    <string name="section_your_closet">From Your Closet</string>
+    <string name="action_add_garment">Add Piece</string>
+
+    <string name="mirror_camera_rationale_title">Enable your fitting mirror</string>
+    <string name="mirror_camera_rationale_body">Camera access lets Drape AR align clothing overlays and real-time size guides directly over your silhouette.</string>
+    <string name="mirror_grant_camera">Allow Camera</string>
+    <string name="mirror_use_studio_preview">Use Studio Photo Instead</string>
+    <string name="mirror_capture_tryon">Capture &amp; Fit</string>
+
+    <string name="studio_title">Photo Try-On Studio</string>
+    <string name="studio_subtitle">Pair your portrait with any garment photo to render a photorealistic fit.</string>
+    <string name="studio_slot_person">Your Photo</string>
+    <string name="studio_slot_garment">Outfit Photo</string>
+    <string name="studio_use_sample">Sample Model</string>
+    <string name="studio_pick_photo">Choose Photo</string>
+    <string name="studio_generate_cta">Generate Realistic Try-On</string>
+    <string name="studio_generating_title">Tailoring your realistic fit…</string>
+    <string name="studio_generating_note">Draping fabric, matching lighting, and checking proportions (usually 30–60s).</string>
+    <string name="studio_analyze_fit">Analyze Fit &amp; Size</string>
+    <string name="studio_save_look">Save Look</string>
+    <string name="studio_share_look">Share</string>
+    <string name="studio_saved_confirmation">Saved to your Wardrobe</string>
+
+    <string name="wardrobe_title">Wardrobe &amp; Fit</string>
+    <string name="tab_saved_looks">Looks</string>
+    <string name="tab_closet">Closet</string>
+    <string name="tab_measurements">Sizing</string>
+
+    <string name="empty_looks_title">No saved try-ons yet</string>
+    <string name="empty_looks_body">Generate a photorealistic outfit in Photo Try-On and save your favorites here.</string>
+    <string name="empty_closet_title">Your closet is ready</string>
+    <string name="empty_closet_body">Upload shirts, jackets, or dresses from your gallery to try them in AR or photo mode.</string>
+
+    <string name="fit_profile_saved">Measurements updated</string>
+    <string name="content_desc_back">Navigate back</string>
+    <string name="content_desc_flip_camera">Switch front or back camera</string>
+    <string name="content_desc_toggle_grid">Toggle fit alignment guide</string>
+    <string name="content_desc_reset_overlay">Reset garment position and scale</string>
+    <string name="content_desc_delete_item">Delete item</string>
+    <string name="content_desc_share_item">Share try-on photo</string>
+    <string name="content_desc_close">Close</string>
+</resources>
