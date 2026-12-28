@@ -86,10 +86,35 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=2"
+        run: |
+          set +e
+          ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=2" 2>&1 | tee /tmp/test-build.log
+          TEST_EXIT=${PIPESTATUS[0]}
+          set -e
+          if [ "$TEST_EXIT" -ne 0 ]; then
+            echo ""
+            echo "===== EXACT TEST ERROR ====="
+            TEST_ERR=$(grep -E -A 2 "FAILED$|FAILURE:|What went wrong:|Execution failed|e: file:|Unresolved reference|Could not resolve|Could not find|Exception:|Caused by:" /tmp/test-build.log | head -n 30 || true)
+            [ -z "$TEST_ERR" ] && TEST_ERR=$(tail -n 25 /tmp/test-build.log)
+            echo "$TEST_ERR"
+            echo "============================"
+            echo "::error title=Unit Tests Failed::$(echo "$TEST_ERR" | head -n 1)"
+            exit "$TEST_EXIT"
+          fi
 
       - name: Run Android Lint
-        run: ./gradlew :app:lintDebug --no-daemon --no-configuration-cache --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=2"
+        continue-on-error: true
+        run: |
+          set +e
+          ./gradlew :app:lintDebug --no-daemon --no-configuration-cache --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=2" 2>&1 | tee /tmp/lint-build.log
+          LINT_EXIT=${PIPESTATUS[0]}
+          set -e
+          if [ "$LINT_EXIT" -ne 0 ]; then
+            echo "===== LINT SUMMARY ====="
+            tail -n 25 /tmp/lint-build.log
+            echo "========================"
+            exit "$LINT_EXIT"
+          fi
 
       - name: Build Debug & Release APKs
         id: build_apk

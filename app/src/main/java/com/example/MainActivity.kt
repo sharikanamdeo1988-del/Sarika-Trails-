@@ -278,17 +278,19 @@ private fun FreeAiHubRoot(viewModel: MainViewModel) {
                         val toolId = entry.arguments?.getString("toolId").orEmpty()
                         val tool = state.allTools.firstOrNull { it.id == toolId }
                         if (tool != null) {
+                            val invalidUrlMsg = stringResource(R.string.msg_invalid_url)
+                            val linkCopiedMsg = stringResource(R.string.msg_link_copied)
                             ToolDetailScreen(
                                 tool = tool,
                                 relatedTools = viewModel.getRelatedTools(tool),
                                 onBack = { navController.popBackStack() },
                                 onOpenWebsite = {
                                     val opened = UrlUtils.openWebsite(context, it.website)
-                                    if (!opened) viewModel.notifyMessage(context.getString(R.string.msg_invalid_url))
+                                    if (!opened) viewModel.notifyMessage(invalidUrlMsg)
                                 },
                                 onCopyLink = {
                                     UrlUtils.copyToClipboard(context, it.name, it.website)
-                                    viewModel.notifyMessage(context.getString(R.string.msg_link_copied))
+                                    viewModel.notifyMessage(linkCopiedMsg)
                                 },
                                 onShare = {
                                     UrlUtils.shareTool(
