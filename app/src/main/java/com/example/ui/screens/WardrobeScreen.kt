@@ -94,6 +94,7 @@ fun WardrobeScreen(
     bodyProfile: BodyProfile,
     userDisplayName: String?,
     userEmail: String?,
+    userPhoneNumber: String? = null,
     onSignOut: () -> Unit,
     onAddGarment: (Uri, String, GarmentCategory, String) -> Unit,
     onDeleteGarment: (GarmentItem) -> Unit,
@@ -176,6 +177,7 @@ fun WardrobeScreen(
                 currentProfile = bodyProfile,
                 userDisplayName = userDisplayName,
                 userEmail = userEmail,
+                userPhoneNumber = userPhoneNumber,
                 onSignOut = onSignOut,
                 onSave = onSaveBodyProfile
             )
@@ -385,6 +387,7 @@ private fun BodySizingContent(
     currentProfile: BodyProfile,
     userDisplayName: String?,
     userEmail: String?,
+    userPhoneNumber: String?,
     onSignOut: () -> Unit,
     onSave: (BodyProfile) -> Unit
 ) {
@@ -560,14 +563,16 @@ private fun BodySizingContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = userDisplayName?.takeIf { it.isNotBlank() } ?: "Google Member",
+                            text = userDisplayName?.takeIf { it.isNotBlank() } ?: "Drape AR Member",
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        userEmail?.takeIf { it.isNotBlank() }?.let { email ->
+                        val accountHandle = userEmail?.takeIf { it.isNotBlank() }
+                            ?: userPhoneNumber?.takeIf { it.isNotBlank() }
+                        accountHandle?.let { handle ->
                             Text(
-                                text = email,
+                                text = handle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

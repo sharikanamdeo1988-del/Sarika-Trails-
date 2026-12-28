@@ -53,4 +53,15 @@
     <string name="content_desc_delete_item">Delete item</string>
     <string name="content_desc_share_item">Share try-on photo</string>
     <string name="content_desc_close">Close</string>
+
+    <string name="auth_mode_sign_in">Sign In</string>
+    <string name="auth_mode_sign_up">Sign Up</string>
+    <string name="auth_full_name_label">Full name</string>
+    <string name="auth_phone_label">Mobile number</string>
+    <string name="auth_send_otp">Send OTP</string>
+    <string name="auth_verify_continue">Verify &amp; Continue</string>
+    <string name="auth_verify_create">Verify &amp; Create Account</string>
+    <string name="auth_resend_otp">Resend OTP</string>
+    <string name="auth_change_number">Change</string>
+    <string name="auth_or_divider">OR</string>
 </resources>

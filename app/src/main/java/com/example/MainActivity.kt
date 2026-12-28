@@ -148,6 +148,7 @@ private fun AppContent(application: android.app.Application) {
                 viewModel = viewModel,
                 userDisplayName = user.displayName,
                 userEmail = user.email,
+                userPhoneNumber = user.phoneNumber,
                 onSignOut = {
                     signOut(
                         credentialManager = credentialManager,
@@ -165,6 +166,7 @@ private fun DrapeArApp(
     viewModel: DrapeArViewModel,
     userDisplayName: String?,
     userEmail: String?,
+    userPhoneNumber: String?,
     onSignOut: () -> Unit
 ) {
     val navController = rememberNavController()
@@ -336,6 +338,7 @@ private fun DrapeArApp(
                             bodyProfile = bodyProfile,
                             userDisplayName = userDisplayName,
                             userEmail = userEmail,
+                            userPhoneNumber = userPhoneNumber,
                             onSignOut = onSignOut,
                             onAddGarment = viewModel::addUserGarment,
                             onDeleteGarment = viewModel::deleteUserGarment,
