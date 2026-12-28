@@ -92,6 +92,9 @@ fun WardrobeScreen(
     savedLooks: List<SavedLookEntity>,
     userGarments: List<GarmentItem>,
     bodyProfile: BodyProfile,
+    userDisplayName: String?,
+    userEmail: String?,
+    onSignOut: () -> Unit,
     onAddGarment: (Uri, String, GarmentCategory, String) -> Unit,
     onDeleteGarment: (GarmentItem) -> Unit,
     onTryInAr: (GarmentItem) -> Unit,
@@ -171,6 +174,9 @@ fun WardrobeScreen(
 
             WardrobeTab.SIZING -> BodySizingContent(
                 currentProfile = bodyProfile,
+                userDisplayName = userDisplayName,
+                userEmail = userEmail,
+                onSignOut = onSignOut,
                 onSave = onSaveBodyProfile
             )
         }
@@ -377,6 +383,9 @@ private fun UserClosetContent(
 @Composable
 private fun BodySizingContent(
     currentProfile: BodyProfile,
+    userDisplayName: String?,
+    userEmail: String?,
+    onSignOut: () -> Unit,
     onSave: (BodyProfile) -> Unit
 ) {
     var heightCm by remember(currentProfile) { mutableIntStateOf(currentProfile.heightCm) }
@@ -529,6 +538,54 @@ private fun BodySizingContent(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text("Save Measurements", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
+        item {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "SIGNED IN ACCOUNT",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = userDisplayName?.takeIf { it.isNotBlank() } ?: "Google Member",
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        userEmail?.takeIf { it.isNotBlank() }?.let { email ->
+                            Text(
+                                text = email,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    OutlinedButton(
+                        onClick = onSignOut,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("sign_out_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Sign Out", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
         }
     }

@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Checkroom
@@ -33,29 +31,41 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.core.configureAppCheck
 import com.example.ui.DrapeArViewModel
+import com.example.ui.auth.attemptAutoSignIn
+import com.example.ui.auth.signOut
 import com.example.ui.screens.ArMirrorScreen
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.DiscoverScreen
 import com.example.ui.screens.TryOnStudioScreen
 import com.example.ui.screens.WardrobeScreen
 import com.example.ui.screens.WardrobeTab
 import com.example.ui.theme.DrapeArTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
 
 private const val ROUTE_DISCOVER = "discover"
 private const val ROUTE_MIRROR = "mirror"
@@ -78,7 +88,6 @@ private val TopDestinations = listOf(
 )
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: DrapeArViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,14 +100,73 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             DrapeArTheme {
-                DrapeArApp(viewModel = viewModel)
+                AppContent(application = application)
             }
         }
     }
 }
 
 @Composable
-private fun DrapeArApp(viewModel: DrapeArViewModel) {
+private fun AppContent(application: android.app.Application) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    LaunchedEffect(Unit) {
+        if (currentUser == null) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                onUnauthenticated = { /* stay on AuthScreen */ }
+            )
+        }
+    }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+    } else {
+        val uid = user.uid
+        key(uid) {
+            val viewModel: DrapeArViewModel = viewModel(
+                key = uid,
+                factory = DrapeArViewModel.provideFactory(application = application, userId = uid)
+            )
+            DrapeArApp(
+                viewModel = viewModel,
+                userDisplayName = user.displayName,
+                userEmail = user.email,
+                onSignOut = {
+                    signOut(
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        onSignOutComplete = { currentUser = null }
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrapeArApp(
+    viewModel: DrapeArViewModel,
+    userDisplayName: String?,
+    userEmail: String?,
+    onSignOut: () -> Unit
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_DISCOVER
@@ -222,9 +290,7 @@ private fun DrapeArApp(viewModel: DrapeArViewModel) {
                                 initialWardrobeTab = WardrobeTab.SIZING
                                 navigateTo(ROUTE_WARDROBE)
                             },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .windowInsetsPadding(WindowInsets(top = 0))
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
 
@@ -268,6 +334,9 @@ private fun DrapeArApp(viewModel: DrapeArViewModel) {
                             savedLooks = savedLooks,
                             userGarments = userGarments,
                             bodyProfile = bodyProfile,
+                            userDisplayName = userDisplayName,
+                            userEmail = userEmail,
+                            onSignOut = onSignOut,
                             onAddGarment = viewModel::addUserGarment,
                             onDeleteGarment = viewModel::deleteUserGarment,
                             onTryInAr = { garment ->

@@ -5,7 +5,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
 import com.example.ai.VirtualTryOnAiEngine
 import com.example.core.ImageUtils
@@ -18,13 +21,16 @@ import com.example.data.GarmentCategory
 import com.example.data.GarmentItem
 import com.example.data.LightingMode
 import com.example.data.SavedLookEntity
+import com.example.data.UserProfileCloudRepository
 import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -63,8 +69,12 @@ data class StudioSelectionState(
     val selectedSizeCode: String = "M"
 )
 
-class DrapeArViewModel(application: Application) : AndroidViewModel(application) {
+class DrapeArViewModel(
+    application: Application,
+    private val currentUserId: String
+) : AndroidViewModel(application) {
     private val repository = AtelierRepository(application)
+    private val cloudProfileRepo = UserProfileCloudRepository(application)
     private val aiEngine = VirtualTryOnAiEngine()
 
     val bodyProfile: StateFlow<BodyProfile> = repository.bodyProfile.stateIn(
@@ -107,13 +117,30 @@ class DrapeArViewModel(application: Application) : AndroidViewModel(application)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
     init {
-        // Preload the curated garment bitmap so the Photo Try-On studio opens ready to pair.
         CuratedCatalog.items.firstOrNull()?.let { preloadGarmentIntoStudio(it, announce = false) }
         viewModelScope.launch {
             bodyProfile.collect { profile ->
                 _studioSelection.update { current ->
                     current.copy(selectedSizeCode = profile.recommendedSize.code)
                 }
+            }
+        }
+        // Sync signed-in user's body sizing profile from Firestore
+        if (currentUserId.isNotBlank()) {
+            viewModelScope.launch {
+                cloudProfileRepo.observeProfile(currentUserId)
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        Log.w(TAG, "Cloud sizing sync unavailable: ${(firestoreError ?: error).message}")
+                    }
+                    .collect { cloudProfile ->
+                        if (cloudProfile != null) {
+                            repository.saveBodyProfile(cloudProfile)
+                        }
+                    }
             }
         }
     }
@@ -394,7 +421,16 @@ class DrapeArViewModel(application: Application) : AndroidViewModel(application)
     fun updateBodyProfile(profile: BodyProfile) {
         viewModelScope.launch {
             repository.saveBodyProfile(profile)
-            _toastMessage.value = "Measurements updated · Size ${profile.recommendedSize.code}"
+            if (currentUserId.isNotBlank()) {
+                val cloudResult = cloudProfileRepo.saveProfile(profile)
+                if (cloudResult.isSuccess) {
+                    _toastMessage.value = "Synced measurements · Size ${profile.recommendedSize.code}"
+                } else {
+                    _toastMessage.value = "Saved locally (cloud sync pending)"
+                }
+            } else {
+                _toastMessage.value = "Measurements updated · Size ${profile.recommendedSize.code}"
+            }
         }
     }
 
@@ -415,5 +451,14 @@ class DrapeArViewModel(application: Application) : AndroidViewModel(application)
             filePath = look.resultImagePath,
             caption = "Drape AR Virtual Try-On — ${look.garmentName} (Size ${look.recommendedSize}, ${look.fitStyle} Fit)"
         )
+    }
+
+    companion object {
+        fun provideFactory(application: Application, userId: String): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer {
+                    DrapeArViewModel(application = application, currentUserId = userId)
+                }
+            }
     }
 }

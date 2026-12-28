@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer's body sizing profile and preferred drape settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this sizing profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Customer display name."
+        },
+        "heightCm": {
+          "type": "integer",
+          "description": "Customer height in centimeters (135 to 220)."
+        },
+        "chestCm": {
+          "type": "integer",
+          "description": "Customer chest circumference in centimeters (70 to 145)."
+        },
+        "waistCm": {
+          "type": "integer",
+          "description": "Customer waist circumference in centimeters (55 to 135)."
+        },
+        "shoulderCm": {
+          "type": "integer",
+          "description": "Customer shoulder width in centimeters (32 to 60)."
+        },
+        "preferredFit": {
+          "type": "string",
+          "enum": ["TAILORED", "REGULAR", "RELAXED", "OVERSIZED"],
+          "description": "Preferred garment drape silhouette."
+        },
+        "useMetric": {
+          "type": "boolean",
+          "description": "Whether measurements display in metric (cm) instead of imperial."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "heightCm",
+        "chestCm",
+        "waistCm",
+        "shoulderCm",
+        "preferredFit",
+        "useMetric",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private per-user body sizing and fit preferences document."
+    }
+  }
+}
