@@ -1,4 +1,4 @@
-name: Build & Release Android APK
+name: Build, Test, Lint & Release Free AI Hub
 
 on:
   push:
@@ -7,6 +7,10 @@ on:
       - master
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
     inputs:
       tag_name:
@@ -18,11 +22,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-apk-${{ github.ref }}
+  group: free-ai-hub-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-apk:
+  build-test-release:
     runs-on: ubuntu-latest
 
     steps:
@@ -48,14 +52,10 @@ jobs:
             SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
           fi
           if [ -n "$SDKMANAGER" ]; then
-            echo "Using sdkmanager: $SDKMANAGER"
             set +o pipefail
             yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses 2>&1 | tail -n 20 || true
             set -o pipefail
-          else
-            echo "sdkmanager not found; continuing with preinstalled SDK"
           fi
-          # Ensure standard Android SDK license hashes are present without overwriting newer ones
           touch "$SDK_DIR/licenses/android-sdk-license" "$SDK_DIR/licenses/android-sdk-preview-license"
           for hash in 24333f8a63b6825ea9c5514f83c2829b004d1fee d56f5187479451eabf01fb78af6dfcb131a6481e 8933bad161af4178b1185d1a37fbf41ea5269c55; do
             grep -qxF "$hash" "$SDK_DIR/licenses/android-sdk-license" || printf "\n%s\n" "$hash" >> "$SDK_DIR/licenses/android-sdk-license"
@@ -64,6 +64,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
 
       - name: Resolve release tag
         id: meta
@@ -82,10 +85,13 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=2"
 
-      - name: Build signed release or debug APK
+      - name: Run Android Lint
+        run: ./gradlew :app:lintDebug --no-daemon --no-configuration-cache --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=2"
+
+      - name: Build Debug & Release APKs
         id: build_apk
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -100,78 +106,63 @@ jobs:
             "-Dorg.gradle.workers.max=2"
           )
 
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "Building signed release APK..."
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > my-upload-key.jks
-            export KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
-            GRADLE_TASK=":app:assembleRelease"
-            APK_SRC="app/build/outputs/apk/release/app-release.apk"
-            APK_OUT="DrapeAR-release.apk"
+          if [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
+            base64 --decode --ignore-garbage debug.keystore.base64 > debug.keystore
           else
-            echo "Release signing secrets not configured; building installable debug APK..."
-            if [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
-              base64 --decode --ignore-garbage debug.keystore.base64 > debug.keystore
-            else
-              keytool -genkeypair -v \
-                -keystore debug.keystore \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
-            fi
-            GRADLE_TASK=":app:assembleDebug"
-            APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
-            APK_OUT="DrapeAR-debug.apk"
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
 
           set +e
-          ./gradlew "$GRADLE_TASK" "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/gradle-build.log
+          ./gradlew :app:assembleDebug "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/gradle-build.log
           GRADLE_EXIT=${PIPESTATUS[0]}
           set -e
 
           if [ "$GRADLE_EXIT" -ne 0 ]; then
-            echo ""
-            echo "===== EXACT GRADLE ERROR ====="
             ERROR_SUMMARY=$(grep -E -A 2 "FAILED$|FAILURE:|What went wrong:|Execution failed|e: file:|Unresolved reference|Could not resolve|Could not find|Exception:|Caused by:" /tmp/gradle-build.log | head -n 30 || true)
-            if [ -z "$ERROR_SUMMARY" ]; then
-              ERROR_SUMMARY=$(tail -n 25 /tmp/gradle-build.log)
-            fi
+            [ -z "$ERROR_SUMMARY" ] && ERROR_SUMMARY=$(tail -n 25 /tmp/gradle-build.log)
             echo "$ERROR_SUMMARY"
-            echo "=============================="
-            {
-              echo "### Gradle build failed (\`$GRADLE_TASK\`, exit code $GRADLE_EXIT)"
-              echo '```'
-              echo "$ERROR_SUMMARY"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            FIRST_ERR=$(echo "$ERROR_SUMMARY" | grep -m 1 -E "What went wrong|Execution failed|e: file:|Unresolved reference|Could not|FAILED|Exception" || echo "Gradle failed with exit code $GRADLE_EXIT")
-            echo "::error title=Gradle Build Failed::$FIRST_ERR"
+            echo "::error title=Gradle Build Failed::$(echo "$ERROR_SUMMARY" | head -n 1)"
             exit "$GRADLE_EXIT"
           fi
 
-          if [ ! -f "$APK_SRC" ]; then
-            echo "Expected APK not found at $APK_SRC" >&2
-            exit 1
+          cp app/build/outputs/apk/debug/app-debug.apk FreeAIHub-debug.apk
+          RELEASE_FILES="FreeAIHub-debug.apk"
+
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > my-upload-key.jks
+            export KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
+            ./gradlew :app:assembleRelease "${GRADLE_ARGS[@]}"
+            cp app/build/outputs/apk/release/app-release.apk FreeAIHub-release.apk
+            RELEASE_FILES="FreeAIHub-release.apk\nFreeAIHub-debug.apk"
           fi
 
-          cp "$APK_SRC" "$APK_OUT"
-          echo "apk_path=$APK_OUT" >> "$GITHUB_OUTPUT"
+          {
+            echo "release_files<<EOF"
+            printf "%b\n" "$RELEASE_FILES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: drape-ar-apk
-          path: ${{ steps.build_apk.outputs.apk_path }}
+          name: free-ai-hub-apks
+          path: FreeAIHub-*.apk
 
       - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: "Drape AR ${{ steps.meta.outputs.tag }}"
-          files: ${{ steps.build_apk.outputs.apk_path }}
+          name: "Free AI Hub ${{ steps.meta.outputs.tag }}"
+          files: ${{ steps.build_apk.outputs.release_files }}
           generate_release_notes: true
           make_latest: true

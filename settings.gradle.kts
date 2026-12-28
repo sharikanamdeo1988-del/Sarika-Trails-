@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Drape AR"
+rootProject.name = "Free AI Hub"
 
 include(":app")

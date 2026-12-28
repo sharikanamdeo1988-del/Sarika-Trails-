@@ -9,72 +9,65 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.model.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
-    primary = IvoryInk,
-    onPrimary = ObsidianInk,
-    primaryContainer = NightSurfaceHigh,
-    onPrimaryContainer = IvoryInk,
-    secondary = TerracottaDark,
-    onSecondary = ObsidianInk,
-    secondaryContainer = TerracottaDarkContainer,
-    onSecondaryContainer = TerracottaSoft,
-    tertiary = EmeraldDark,
-    onTertiary = ObsidianInk,
-    tertiaryContainer = EmeraldDarkContainer,
-    onTertiaryContainer = EmeraldFitContainer,
-    background = NightCanvas,
-    onBackground = IvoryInk,
-    surface = NightCanvas,
-    onSurface = IvoryInk,
-    surfaceVariant = NightSurface,
-    onSurfaceVariant = WarmGreyMuted,
-    surfaceContainerLowest = NightCanvas,
-    surfaceContainerLow = NightSurface,
-    surfaceContainer = NightSurface,
-    surfaceContainerHigh = NightSurfaceHigh,
-    surfaceContainerHighest = Color(0xFF2D2A26),
-    outline = NightOutline,
-    outlineVariant = Color(0xFF26231F),
-    error = RoseDark,
-    onError = ObsidianInk,
-    errorContainer = RoseDarkContainer,
-    onErrorContainer = RoseErrorContainer
+    primary = CobaltPrimary,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF1F2D63),
+    onPrimaryContainer = Color(0xFFDDE3FF),
+    secondary = CyanMintSecondary,
+    onSecondary = Color(0xFF00211B),
+    secondaryContainer = Color(0xFF0B3831),
+    onSecondaryContainer = Color(0xFF8FFFE8),
+    tertiary = CoralTrending,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFF4A1B22),
+    onTertiaryContainer = Color(0xFFFFD9DC),
+    background = DarkBackground,
+    onBackground = DarkOnSurface,
+    surface = DarkSurface,
+    onSurface = DarkOnSurface,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    surfaceContainerLowest = Color(0xFF060A14),
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = DarkSurfaceVariant,
+    surfaceContainerHigh = DarkSurfaceElevated,
+    surfaceContainerHighest = Color(0xFF243358),
+    outline = DarkOutline,
+    outlineVariant = Color(0xFF1F2C4C)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = ObsidianInk,
-    onPrimary = AlabasterCanvas,
-    primaryContainer = StoneSurfaceHigh,
-    onPrimaryContainer = ObsidianInk,
-    secondary = TerracottaAccent,
+    primary = CobaltPrimary,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE1E6FF),
+    onPrimaryContainer = Color(0xFF10205E),
+    secondary = Color(0xFF009B82),
     onSecondary = Color.White,
-    secondaryContainer = TerracottaSoft,
-    onSecondaryContainer = BronzeDeep,
-    tertiary = EmeraldFit,
+    secondaryContainer = Color(0xFFCFF7EE),
+    onSecondaryContainer = Color(0xFF003B30),
+    tertiary = Color(0xFFE14B59),
     onTertiary = Color.White,
-    tertiaryContainer = EmeraldFitContainer,
-    onTertiaryContainer = EmeraldFit,
-    background = AlabasterCanvas,
-    onBackground = ObsidianInk,
-    surface = AlabasterCanvas,
-    onSurface = ObsidianInk,
-    surfaceVariant = StoneSurface,
-    onSurfaceVariant = CharcoalMuted,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = AlabasterCanvas,
-    surfaceContainer = StoneSurface,
-    surfaceContainerHigh = StoneSurfaceHigh,
-    surfaceContainerHighest = Color(0xFFE0D8CC),
-    outline = SandOutline,
-    outlineVariant = HairlineSubtle,
-    error = RoseError,
-    onError = Color.White,
-    errorContainer = RoseErrorContainer,
-    onErrorContainer = RoseError
+    tertiaryContainer = Color(0xFFFFE2E5),
+    onTertiaryContainer = Color(0xFF560A17),
+    background = LightBackground,
+    onBackground = LightOnSurface,
+    surface = LightSurface,
+    onSurface = LightOnSurface,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightOnSurfaceVariant,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF9FBFF),
+    surfaceContainer = LightSurfaceElevated,
+    surfaceContainerHigh = LightSurfaceVariant,
+    surfaceContainerHighest = Color(0xFFDFE7F7),
+    outline = Color(0xFFC2D0E8),
+    outlineVariant = LightOutline
 )
 
-val AtelierShapes = Shapes(
+private val FreeAiHubShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(22.dp),
@@ -82,16 +75,20 @@ val AtelierShapes = Shapes(
 )
 
 @Composable
-fun DrapeArTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+fun FreeAiHubTheme(
+    themeMode: ThemeMode = ThemeMode.DARK,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val useDark = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
 
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = AtelierShapes,
+        colorScheme = if (useDark) DarkColorScheme else LightColorScheme,
+        typography = FreeAiHubTypography,
+        shapes = FreeAiHubShapes,
         content = content
     )
 }

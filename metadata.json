@@ -1,6 +1,6 @@
 {
-  "name": "Drape AR",
-  "description": "AR virtual clothing try-on studio with real-time camera fit guide and photorealistic AI outfit synthesis.",
+  "name": "Free AI Hub",
+  "description": "Discover the best free AI tools across chat, image, video, coding, writing, productivity, education, marketing, voice, and music in one place.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
