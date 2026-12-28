@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -128,6 +129,7 @@ class DrapeArViewModel(
         // Sync signed-in user's body sizing profile from Firestore
         if (currentUserId.isNotBlank()) {
             viewModelScope.launch {
+                var initializedDefault = false
                 cloudProfileRepo.observeProfile(currentUserId)
                     .catch { error ->
                         val firestoreError = generateSequence(error) { it.cause }
@@ -138,7 +140,12 @@ class DrapeArViewModel(
                     }
                     .collect { cloudProfile ->
                         if (cloudProfile != null) {
+                            initializedDefault = true
                             repository.saveBodyProfile(cloudProfile)
+                        } else if (!initializedDefault) {
+                            initializedDefault = true
+                            val initialProfile = repository.bodyProfile.first()
+                            cloudProfileRepo.saveProfile(initialProfile)
                         }
                     }
             }
@@ -380,6 +387,9 @@ class DrapeArViewModel(
             )
             if (saved != null) {
                 _tryOnState.value = current.copy(isSaved = true)
+                if (currentUserId.isNotBlank()) {
+                    cloudProfileRepo.syncSavedLookMetadata(saved)
+                }
                 _toastMessage.value = "Saved to your Wardrobe"
             } else {
                 _toastMessage.value = "Failed to save try-on photo."
@@ -397,6 +407,9 @@ class DrapeArViewModel(
             )
             if (item != null) {
                 _mirrorGarment.value = item
+                if (currentUserId.isNotBlank()) {
+                    cloudProfileRepo.syncGarmentMetadata(item)
+                }
                 _toastMessage.value = "Added \"${item.name}\" to closet"
             } else {
                 _toastMessage.value = "Could not save garment photo."
@@ -407,6 +420,9 @@ class DrapeArViewModel(
     fun deleteUserGarment(item: GarmentItem) {
         viewModelScope.launch {
             repository.deleteUserGarment(item)
+            if (currentUserId.isNotBlank() && item.isUserAdded) {
+                cloudProfileRepo.deleteGarmentMetadata(item.id)
+            }
             _toastMessage.value = "Removed from closet"
         }
     }
@@ -414,6 +430,9 @@ class DrapeArViewModel(
     fun deleteSavedLook(look: SavedLookEntity) {
         viewModelScope.launch {
             repository.deleteSavedLook(look)
+            if (currentUserId.isNotBlank()) {
+                cloudProfileRepo.deleteSavedLookMetadata(look.id)
+            }
             _toastMessage.value = "Look deleted"
         }
     }

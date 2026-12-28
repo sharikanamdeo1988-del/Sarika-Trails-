@@ -60,6 +60,115 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GarmentRecord": {
+      "title": "GarmentRecord",
+      "description": "Metadata for a customer's uploaded closet garment (photo stored on device).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this garment."
+        },
+        "name": {
+          "type": "string",
+          "description": "Garment display name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ALL", "OUTERWEAR", "TOPS", "DRESSES", "CUSTOM"],
+          "description": "Garment category."
+        },
+        "fabricNote": {
+          "type": "string",
+          "description": "Optional fabric or style note."
+        },
+        "colorName": {
+          "type": "string",
+          "description": "Color label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "fabricNote",
+        "colorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedLookRecord": {
+      "title": "SavedLookRecord",
+      "description": "Metadata for a saved virtual try-on fitting result (image stored on device).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this saved look."
+        },
+        "title": {
+          "type": "string",
+          "description": "Look title."
+        },
+        "garmentName": {
+          "type": "string",
+          "description": "Name of garment tried on."
+        },
+        "recommendedSize": {
+          "type": "string",
+          "enum": ["XS", "S", "M", "L", "XL", "XXL"],
+          "description": "Recommended garment size code."
+        },
+        "fitStyle": {
+          "type": "string",
+          "description": "Selected fit silhouette label."
+        },
+        "fitVerdict": {
+          "type": "string",
+          "description": "Short fit verdict summary."
+        },
+        "fitScore": {
+          "type": "integer",
+          "description": "Estimated fit score (0 to 100)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Tailoring or styling note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "garmentName",
+        "recommendedSize",
+        "fitStyle",
+        "fitVerdict",
+        "fitScore",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -68,6 +177,18 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Private per-user body sizing and fit preferences document."
+    },
+    "/users/{userId}/garments/{garmentId}": {
+      "schema": {
+        "$ref": "#/entities/GarmentRecord"
+      },
+      "description": "Private per-user uploaded closet garment metadata."
+    },
+    "/users/{userId}/looks/{lookId}": {
+      "schema": {
+        "$ref": "#/entities/SavedLookRecord"
+      },
+      "description": "Private per-user saved virtual try-on look metadata."
     }
   }
 }

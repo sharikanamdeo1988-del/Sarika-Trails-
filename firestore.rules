@@ -26,6 +26,14 @@ service cloud.firestore {
       return fit is string && fit in ['TAILORED', 'REGULAR', 'RELAXED', 'OVERSIZED'];
     }
 
+    function isValidCategory(cat) {
+      return cat is string && cat in ['ALL', 'OUTERWEAR', 'TOPS', 'DRESSES', 'CUSTOM'];
+    }
+
+    function isValidSizeCode(code) {
+      return code is string && code in ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    }
+
     function isValidUserProfile(data, userId) {
       return data.userId is string &&
              data.userId == userId &&
@@ -36,6 +44,31 @@ service cloud.firestore {
              data.shoulderCm is int && data.shoulderCm >= 32 && data.shoulderCm <= 60 &&
              isValidFitStyle(data.preferredFit) &&
              data.useMetric is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGarmentRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             isValidCategory(data.category) &&
+             data.fabricNote is string && data.fabricNote.size() <= 200 &&
+             data.colorName is string && data.colorName.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedLookRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.garmentName is string && data.garmentName.size() >= 1 && data.garmentName.size() <= 120 &&
+             isValidSizeCode(data.recommendedSize) &&
+             data.fitStyle is string && data.fitStyle.size() >= 1 && data.fitStyle.size() <= 40 &&
+             data.fitVerdict is string && data.fitVerdict.size() <= 120 &&
+             data.fitScore is int && data.fitScore >= 0 && data.fitScore <= 100 &&
+             data.notes is string && data.notes.size() <= 500 &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -71,6 +104,68 @@ service cloud.firestore {
                        ]);
 
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /garments/{garmentId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(garmentId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(garmentId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'category', 'fabricNote', 'colorName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'category', 'fabricNote', 'colorName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGarmentRecord(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(garmentId) &&
+                         request.auth.uid == userId &&
+                         isValidGarmentRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'category', 'fabricNote', 'colorName', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(garmentId) && request.auth.uid == userId;
+      }
+
+      match /looks/{lookId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(lookId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(lookId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'garmentName', 'recommendedSize', 'fitStyle',
+                           'fitVerdict', 'fitScore', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'garmentName', 'recommendedSize', 'fitStyle',
+                           'fitVerdict', 'fitScore', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavedLookRecord(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(lookId) &&
+                         request.auth.uid == userId &&
+                         isValidSavedLookRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(lookId) && request.auth.uid == userId;
+      }
     }
   }
 }
